@@ -1,0 +1,9 @@
+numpy 2.3.5
+trials 128
+seed 71831
+k 64
+sites 1000
+threshold 0.99
+stride 8
+ticks 256
+jobs 6

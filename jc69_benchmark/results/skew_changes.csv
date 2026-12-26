@@ -1,0 +1,4 @@
+group,sites,switched,streams_with_switch,new_dominant,lost,gained,expected_wrong,mle_wrong,clock_wrong,oracle_wrong
+all,128000,73,8,73,73,0,79,152,152,78
+dominant_changed,1317,73,8,73,73,0,65,138,138,65
+dominant_unchanged,126683,0,0,0,0,0,14,14,14,13

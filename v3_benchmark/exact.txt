@@ -1,0 +1,25 @@
+p = 0.01, sites = 1000, commit at posterior >= 0.99
+Rooted regular trees with b children per internal node, d levels of edges.
+b d      BP error    hist error    vote error   whole exact      coverage  answer error
+2 1            1%            1%            1%  0.004317125%     98.01333%  0.003400898%
+2 2     1.010126%     1.010126%     1.010126%   0.00389738%     97.98127%   0.01671602%
+3 1       0.0232%       0.0232%       0.0232%     79.29248%     99.98018%  0.009979756%
+3 2   0.02379193%   0.02461927%   0.02461927%      78.8244%     99.97833%   0.01016955%
+4 1     0.010176%     0.010176%     0.010176%     90.32416%     99.98031% 0.0003088386%
+4 2   0.01018141%   0.01018939%   0.01018939%     90.31928%     99.98025%  0.000311234%
+BP uses the true rooted tree. Hist is optimal given only total counts.
+Vote picks a most frequent symbol. Whole exact assumes independent sites
+and forced BP calls. Coverage and answer error use the threshold for BP.
+
+Same total counts, different sibling groups within a known subtree
+AAG | AAT | TTT    A 99.32325%  T 0.6733396%  G 0.002267163%  C 0.001141215%
+TTG | TTA | AAA    A 0.6733396%  T 99.32325%  G 0.002267163%  C 0.001141215%
+
+Root is equally likely to be either endpoint of the internal edge.
+AA | TT, left root     A 99.66331%  T 0.3344331%  G 0.001129854%  C 0.001129854%
+AA | TT, right root    A 0.3344331%  T 99.66331%  G 0.001129854%  C 0.001129854%
+AA | TT, unknown root  A 49.99887%  T 49.99887%  G 0.001129854%  C 0.001129854%
+Equal leaf likelihoods verified for all 256 patterns.
+Known root location, per-site error   0.02979883%
+Hidden root location, per-site error  0.5101514%
+Gap in percentage points              0.4803526
