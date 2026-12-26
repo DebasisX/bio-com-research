@@ -2,6 +2,7 @@
 # run from any directory, keeping generated artifacts out of the checkout
 set -eu
 cd "$(dirname "$0")"
+root=$(pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
@@ -40,3 +41,14 @@ for name, size in [('point_scores',22),('per_stream',40),('selective',48),
         raise ValueError(f'{name} has {len(rows)} results, expected {size}')
 print('JC69 smoke test passed for all seven settings.')
 PY
+
+# verify the stored trials without downloading data or writing to the checkout
+cd "$root"
+mkdir -p "$work/ancestry_followup/baseline" "$work/adaptive"
+cp ancestry_followup/*.py ancestry_followup/run.sh "$work/ancestry_followup/"
+cp ancestry_followup/baseline/*.py ancestry_followup/baseline/*.cpp ancestry_followup/baseline/build.sh "$work/ancestry_followup/baseline/"
+cp -R ancestry_followup/results ancestry_followup/reference "$work/ancestry_followup/"
+cp adaptive/*.py adaptive/run.sh "$work/adaptive/"
+cp -R adaptive/results "$work/adaptive/"
+sh "$work/ancestry_followup/run.sh" check
+python3 "$work/adaptive/verify_adaptive.py"

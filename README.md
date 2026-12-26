@@ -13,7 +13,25 @@ All experiments use synthetic four-symbol strings. The code separates reconstruc
 | V3 · Streaming | How do compressed trees, flat weighting and voting compare against the true tree? | [Original benchmark](v3_benchmark/) |
 | Calibration | How do rooting, distance uncertainty and reversible decisions affect confidence? | [Calibration and memory tests](calibration/) |
 | Shared columns | Does resampling sites jointly across pairs preserve useful uncertainty? | [32-draw experiment](shared_columns/) |
-| JC69 likelihood | Which sites are reliable enough to answer after estimating distances from soft likelihoods? | [Latest study](jc69_benchmark/) · [Results](jc69_benchmark/results/) |
+| JC69 likelihood | Which sites are reliable enough to answer after estimating distances from soft likelihoods? | [Likelihood study](jc69_benchmark/) · [Results](jc69_benchmark/results/) |
+| Selective inference | Can we control error when sites in a stream share a fitted tree? | [Ranking and independent calibration](ancestry_followup/) |
+| Adaptive roots and mixed streams | What changes when the root degree or difficulty varies? | [Experiments and proofs](adaptive/) · [Results](adaptive/results/) |
+
+## Latest results
+
+The [mixed-stream study](adaptive/) tested 4,096 held-out streams, half low drift and half deep drift, each with 64 observed leaves and 1,000 scored sites. An independent block of 64 additional sites identified the likely difficulty. The 5% target led to quotas of 1,000 easy sites or 18 deep sites.
+
+| Selection rule at 50.9% total coverage | Overall error | Deep-stream error |
+| --- | ---: | ---: |
+| Global confidence | 0.271% | 6.388% |
+| Separate quotas | 1.076% | 4.948% |
+| Equal quotas | 12.082% | 24.160% |
+
+The separate quotas met the target in each calibrated component. The [intermediate-rate tests](adaptive/results/shift.csv) exceeded it at substitution probabilities 0.05 and 0.06. This is a guarantee for the specified generators. The [pointwise bound](adaptive/#a-sharper-limit-on-exact-reconstruction) shows why deep binary streams cannot support 1% error at positive coverage with only generation-six leaves visible.
+
+![Root placement and risk at matched coverage](adaptive/results/adaptive.png)
+
+The [earlier 16-call result](ancestry_followup/results/confirm_selected.csv) used its own independent calibration and test samples. The [follow-up report](ancestry_followup/) explains the difference between ranking globally and ranking within a stream.
 
 ## Run the checks
 
@@ -26,11 +44,11 @@ python3 -m pip install -r requirements.txt
 ./check.sh
 ```
 
-The check script runs the exhaustive V1 and V2 tests, compares two exact probability calculations with the saved outputs, validates the JC69 solver and runs two small trials in each of seven settings. It builds in a temporary directory and leaves the recorded results untouched.
+The check script runs the exhaustive V1 and V2 tests, compares two exact probability calculations with the saved outputs, validates the JC69 solver and runs two small trials in each of seven settings. It also checks the two subsequent studies against their archived stream counts, verifies the finite-tree error bounds and replays selected trials. It builds in a temporary directory and leaves the recorded results untouched.
 
 For the full experiments, run the commands in the relevant subdirectory's README. Each study keeps its own code and reference results so earlier findings can be reproduced. Full reruns can overwrite tracked results. Use a fresh checkout to keep a clean comparison.
 
-## Results from the latest study
+## Earlier JC69 distance comparison
 
 The paired comparison used 128 streams of 1,000 sites in each setting. The input order, group assignments, rooting procedure and 32 shared-column draws were held fixed. Only the distances supplied to neighbor joining changed.
 
