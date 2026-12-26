@@ -11,6 +11,8 @@ How should the reconstruction algorithm choose a root when the number of founder
 
 ![Root strategies and selective performance](results/adaptive.png)
 
+The [final audit](../audit/) changes root and descendant branching independently. It shows that the majority rule can track descendant geometry, even with leaf count fixed. The [technical report](../REPORT.md) derives the infinite-depth limit and replays a smaller easy quota.
+
 ## A sharper limit on exact reconstruction
 
 Let the branching factor be $b$, the depth be $g$, and $0<p<3/4$. Each edge independently preserves its parent's symbol with probability $1-p$ and switches to each other symbol with probability $p/3$. Assume a known complete tree, uniform priors, generation-$g$ leaves only, and no information shared across sites.
@@ -23,6 +25,8 @@ q_{g+1}=\frac{a_g^b}{a_g^b+3((1-a_g)/3)^b}.
 $$
 
 **Proof.** For a normalized child likelihood $v$, the incoming likelihood for parent symbol $i$ is proportional to $f(v_i)=p/3+(1-4p/3)v_i$. A one-hot leaf therefore gives a largest-to-smallest message ratio of $(1-p)/(p/3)$. Multiplying $b$ messages bounds every pairwise odds ratio by the product of those bounds. When all leaves agree, all $b$ ratios attain their maxima in the same direction, with the three alternatives tied.
+
+The generation-zero leaves therefore give a finite bound $R_1=((1-p)/(p/3))^b$ at depth one. This starts the finite-ratio induction for every $g\ge 1$.
 
 Inductively, suppose a child likelihood has component ratios at most $R$ and put $u=\min_i v_i$. Its maximum is at most $\min(Ru,1-3u)$. Thus its outgoing ratio is bounded by
 

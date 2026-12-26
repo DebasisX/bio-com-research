@@ -52,3 +52,8 @@ cp adaptive/*.py adaptive/run.sh "$work/adaptive/"
 cp -R adaptive/results "$work/adaptive/"
 sh "$work/ancestry_followup/run.sh" check
 python3 "$work/adaptive/verify_adaptive.py"
+
+mkdir -p "$work/audit"
+cp audit/*.py "$work/audit/"
+cp -R audit/results "$work/audit/"
+python3 "$work/audit/verify.py"
