@@ -46,7 +46,7 @@ A parent array specifies a rooted tree. An empty entry hides that node's string.
 Prune branches without observations and fill unanimous columns at zero cost. For a remaining column, let D(u,c) be the minimum substitutions below u with symbol c at u, temporarily ignoring edge budgets. A contradictory observation has infinite cost. Each child v contributes its minimum over symbols x, including the substitution from c to x.
 
 $$
-D(u,c)=\sum_{v\in\mathrm{children}(u)}\min_x\{D(v,x)+\mathbf{1}_{x\ne c}\}.
+D(u,c)=\sum_{v\in\mathrm{children}(u)}\,\min_x\{D(v,x)+\mathbf{1}_{x\ne c}\}.
 $$
 
 The per-column minimum at the root is a lower bound. Charge the excess over that minimum when choosing the root. On an edge from parent symbol c to child symbol x, charge the chosen term minus its minimum. These nonnegative charges telescope to the total excess over the column bound. Iterative deepening finds the first feasible total. A memoized state retains the column, remaining slack and remaining edge budgets.
@@ -121,7 +121,9 @@ Thus the limiting ratio is 0.010029521629. The error floor increases from 2.9205
 
 For each observed pattern, the conditional error of any chosen symbol is at least 1 − Q. Selection based on other independent sites or independent randomization cannot improve that site's conditional posterior. Averaging over any set of calls with positive probability preserves the lower bound. The same conclusion holds for a procedure that only sees a compressed version of the leaves.
 
-Even an oracle given the full tree must abstain at a 1% target on this deep component. A finite test panel can still realize fewer errors by chance. The limit describes the best possible evidence at a single observed generation. Typical leaf patterns, observations from several generations, and structured priors on the original string are separate questions.
+Even an oracle given the full tree must abstain at a 1% target on this deep component. A finite test panel can still realize fewer errors by chance. The limit describes the best possible evidence at a single observed generation. Earlier observations or a structured prior change the problem.
+
+**Asymptotic context.** Here $b(1-4p/3)^2=1.0368$. The Kesten–Stigum condition in [Mossel and Peres](https://arxiv.org/abs/math/0107033) guarantees persistent information about the root in level counts. Our bound asks how certain even the most informative leaf pattern can make a single call.
 
 <!-- page -->
 
@@ -131,14 +133,14 @@ For an incoming string, compare its Hamming distances to retained representative
 
 ### Distance between uncertain endpoints
 
-Let x and y be normalized four-state likelihood vectors at a site in two fitted groups. Write $z=4\langle x,y\rangle-1$ and let $\lambda$ be the path contraction. A uniform prior and the symmetric transition matrix give a pair likelihood proportional to $1+\lambda z$ when the two fitted subtrees are conditionally independent given their endpoints. With normalized site weights w, the log likelihood and curvature are
+At site j, let $x_j$ and $y_j$ be normalized four-state likelihoods for two fitted groups. Let $\lambda$ be the path contraction. Define $z_j = 4\langle x_j,y_j\rangle - 1$. A uniform prior and the symmetric transition matrix give a pair likelihood proportional to $1+\lambda z_j$ when the two fitted subtrees are conditionally independent given their endpoints. With normalized site weights $w_j$, the log likelihood and curvature are
 
 $$
-\ell(\lambda)=\sum_j w_j\log(1+\lambda z_j),\qquad
-\ell''(\lambda)=-\sum_j\frac{w_j z_j^2}{(1+\lambda z_j)^2}.
+\ell(\lambda)=\sum_j\, w_j\log(1+\lambda z_j),\qquad
+\ell''(\lambda)=-\sum_j\,\frac{w_j z_j^2}{(1+\lambda z_j)^2}.
 $$
 
-Uniform messages have z = 0 and contribute no distance information. For any nonzero contrast of positive weight the objective is strictly concave on its finite interior. The solver flags a flat likelihood, checks endpoints on [1/m, 1] and uses safeguarded Newton steps. On 1,920 random soft fits, the maximum discrepancy from an independent Brent solver was 4.663 × 10⁻¹⁵. In the full replay 46,531 of 2,118,048 fits took more than eight iterations.
+Uniform messages have $z_j = 0$ and contribute no distance information. For any nonzero contrast of positive weight the objective is strictly concave on its finite interior. The solver flags a flat likelihood, checks endpoints on [1/m, 1] and uses safeguarded Newton steps. On 1,920 random soft fits, the maximum discrepancy from an independent Brent solver was 4.663 × 10⁻¹⁵. In the full replay 46,531 of 2,118,048 fits took more than eight iterations.
 
 ### From distances to calls
 
@@ -218,10 +220,10 @@ Each stream has 64 leaves on a depth-six binary tree. The two components have p 
 
 ### Independent calibration across streams
 
-For a fixed positive quota q, let $X_s=W_s/q$ be the fraction of wrong calls in stream s. This has mean equal to population error per call because every stream makes q calls. Calibration simulates 8,192 independent streams per component under the correct rate. Arbitrary dependence among sites in a stream is allowed. For target α, reserve 0.00001 for routing and let $a=\alpha-10^{-5}$. For each candidate quota form the statistic
+For a fixed positive quota q, let $W_s$ count wrong calls in stream s and let $X_s = W_s/q$ be its error fraction. This has mean equal to population error per call because every stream makes q calls. Calibration simulates 8,192 independent streams per component under the correct rate. Arbitrary dependence among sites in a stream is allowed. For target risk $\alpha$, reserve 0.00001 for routing. Test each candidate quota at the adjusted risk $a = \alpha - 10^{-5}$ using the statistic
 
 $$
-E=\frac{1}{8}\sum_{\eta}\prod_s\left(1+\eta\frac{a-X_s}{1-a}\right).
+E=\frac{1}{8}\sum_{\eta}\,\prod_s\,\left(1+\eta\,\frac{a-X_s}{1-a}\right).
 $$
 
 The eight bets are 0.025, 0.05, 0.1, 0.2, 0.4, 0.7, 0.9 and 0.99. Under the null of mean error at least a, each factor is nonnegative with expectation at most one. Independence across streams gives the same bound for each product and the mixture. Markov's inequality bounds the probability of E reaching 80 under this null by 1/80.
@@ -233,7 +235,7 @@ Each [predefined sequence](adaptive/results/quota_tests.csv) stops at the first 
 Let D be mean pairwise disagreement over 64 independent auxiliary columns. Route to deep at D ≥ 0.4. A column is bounded by 48/63, attained by four equally frequent symbols. Grouping pairs by distance to their common ancestor gives the expectation and a one-sided Hoeffding bound on misrouting probability.
 
 $$
-\mu_p=\frac{1}{63}\sum_{h=1}^{6}2^{h-1}\frac{3}{4}\left(1-(1-4p/3)^{2h}\right),\qquad
+\mu_p=\frac{1}{63}\sum_{h=1}^{6}\,2^{h-1}\frac{3}{4}\left(1-(1-4p/3)^{2h}\right),\qquad
 d_p=\exp\left[-128\left(\frac{\mu_p-0.4}{48/63}\right)^2\right].
 $$
 
@@ -243,11 +245,11 @@ For the easy and deep components the means are 0.09554 and 0.70939. The [routing
 
 ## 8. The cost of answering more sites
 
-For component shares π, quotas q and routing bounds d, define G as a lower bound on correctly routed calls per stream and F as an upper bound on misrouted calls. Index the two components by 0 and 1. Allow every misrouted call to be wrong. On the simultaneous calibration event, when G is positive, the selective population risk satisfies
+Index the easy and deep components by 0 and 1. For component i, let $\pi_i$ be its population share, $q_i$ its quota and $d_i$ its misrouting bound. Per stream, G bounds the expected number of correctly routed calls from below and F bounds misrouted calls from above. Allow every misrouted call to be wrong. On the simultaneous calibration event, when G is positive, the selective population risk satisfies
 
 $$
-G=\sum_i\pi_i(1-d_i)q_i,\qquad F=\sum_i\pi_i d_i q_{1-i},\qquad
-R\leq a+(1-a)\frac{F}{G+F}.
+G=\sum_i\,\pi_i(1-d_i)q_i,\qquad F=\sum_i\,\pi_i d_i q_{1-i},\qquad
+R\leq a+(1-a)\,\frac{F}{G+F}.
 $$
 
 The bound increases with misrouted calls and decreases with correctly routed calls. The ratio is linear-fractional in the easy share, so checking both endpoints suffices for positive quotas. The [5% endpoints](adaptive/results/mixture_bounds.csv) pass with 1,000 easy calls and 18 deep calls. At 1%, the 990/0 policy passes for an equal mixture. A purely deep population has G = 0 there and has no 1% certificate.
@@ -319,11 +321,13 @@ The [archived milestone](https://github.com/DebasisX/bio-com-research/commit/a58
 
 ### Reproduce the results
 
-Use a clean checkout with Python 3.12 and a C++17 compiler. Install the pinned [requirements](requirements.txt) and run `./check.sh`. It builds in temporary storage, checks saved tables, exercises the likelihood kernel and regenerates selected streams. The [audit instructions](audit/) give the full simulation command `sh audit/run.sh 4`. The 4,096 new generator streams, 512 archived controls and 4,096 quota replays are separate from the exact checks.
+Use a clean checkout with Python 3.12 and a C++17 compiler. Install the pinned [requirements](requirements.txt) and run `./check.sh` from the repository root. The script builds in temporary storage, checks saved tables, exercises the likelihood kernel and regenerates selected streams. The [audit instructions](audit/) give the full simulation command `sh audit/run.sh 4`. The 4,096 new generator streams, 512 archived controls and 4,096 quota replays are separate from the exact checks.
 
 ### Method background
 
 The results above come from the repository's simulations, proofs and tests. The following works describe the underlying statistical methods.
+
+**Tree reconstruction.** E. Mossel and Y. Peres. [Information flow on trees](https://arxiv.org/abs/math/0107033). arXiv math/0107033.
 
 **Tree likelihoods.** J. Felsenstein (1981). [Evolutionary trees from DNA sequences](https://doi.org/10.1007/BF01734359). Journal of Molecular Evolution 17, 368–376.
 

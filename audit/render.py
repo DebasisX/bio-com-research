@@ -1,13 +1,12 @@
 """Render the self-contained Markdown report with a print layout and live links."""
 from html import escape
-from io import BytesIO
 from pathlib import Path
 import re
 
 import matplotlib
 matplotlib.use('Agg')
 from matplotlib.font_manager import FontProperties
-from matplotlib.mathtext import math_to_image
+from matplotlib.mathtext import MathTextParser
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_RIGHT, TA_LEFT
 from reportlab.lib.pagesizes import A4
@@ -48,12 +47,13 @@ def url(path):
 
 def inline_math(match):
     t = match[1]
-    for a,b in [(r'\sqrt{r}','√r'), (r'\lambda','λ'), (r'\alpha','α'),
-                (r'\langle','⟨'), (r'\rangle','⟩'), (r'\min','min'), ('-','−')]:
+    for a,b in [(r'\sqrt{r}','√r'), (r'\lambda','λ'), (r'\alpha','α'), (r'\pi','π'),
+                (r'\langle ','⟨'), (r'\rangle','⟩'), (r'\min','min'), ('-','−')]:
         t=t.replace(a,b)
-    t=re.sub(r'_(\w)',r'<sub>\1</sub>',t)
+    t=re.sub(r'_(\w)',r'<sub rise="2.2" size="8">\1</sub>',t)
     t=re.sub(r'\^\{([^}]+)\}',r'<super>\1</super>',t)
-    return re.sub(r'\^(\w)',r'<super>\1</super>',t)
+    t=re.sub(r'\^(\w)',r'<super>\1</super>',t)
+    return '<nobr>'+t+'</nobr>'
 
 
 def markup(source):
@@ -103,27 +103,50 @@ def table(block,scale):
     return tab
 
 
-class Figure:
+class Equation:
+    """Draw scalable STIX glyphs and expose the source expression to PDF readers."""
+    parser = MathTextParser('path')
+
     def __init__(self,block):
-        self.math=block.startswith('$$')
-        if self.math:
-            buf=BytesIO()
-            formula=block.strip('$').strip().replace('\n',' ')
-            math_to_image('$'+formula+'$',buf,prop=FontProperties(size=13),
-                          format='png',dpi=288,color=INK)
-            buf.seek(0)
-            self.image=ImageReader(buf)
-        else:
-            self.image=ImageReader(str(ROOT/block.split('](')[-1].rstrip(')')))
+        self.source = block.strip('$').strip().replace('\n',' ')
+        self.box = self.parser.parse('$'+self.source+'$',dpi=72,
+                                     prop=FontProperties(size=16,math_fontfamily='stix'))
+        if self.box.width > WIDTH:
+            raise ValueError('equation exceeds the text width')
+        for face,_,_,_,_ in self.box.glyphs:
+            if face.postscript_name not in pdfmetrics.getRegisteredFontNames():
+                pdfmetrics.registerFont(TTFont(face.postscript_name,face.fname))
 
     def wrap(self,width,height):
+        return width,self.box.height+8
+
+    def drawOn(self,p,x,y):
+        p.saveState()
+        p.translate(x+(WIDTH-self.box.width)/2,y+4+self.box.depth)
+        p.setFillColor(C(INK))
+        # preserve subscripts, fractions and grouping when copying the equation
+        alt = ('\ufeff'+self.source).encode('utf-16-be').hex()
+        p.addLiteral('/Span << /ActualText <'+alt+'> >> BDC')
+        for face,size,code,dx,dy in self.box.glyphs:
+            p.setFont(face.postscript_name,size)
+            p.drawString(float(dx),float(dy),chr(code))
+        for rect in self.box.rects:
+            p.rect(*map(float,rect),stroke=0,fill=1)
+        p.addLiteral('EMC')
+        p.restoreState()
+
+
+class Figure:
+    def __init__(self,block):
+        self.image=ImageReader(str(ROOT/block.split('](')[-1].rstrip(')')))
         w,h=self.image.getSize()
-        self.width=min(width,w/4) if self.math else width
-        self.height=h*self.width/w
+        self.height=h*WIDTH/w
+
+    def wrap(self,width,height):
         return width,self.height+6
 
     def drawOn(self,p,x,y):
-        p.drawImage(self.image,x+(WIDTH-self.width)/2,y+3,self.width,self.height,mask='auto')
+        p.drawImage(self.image,x,y+3,WIDTH,self.height,mask='auto')
 
 
 def layout(text,page,scale,figs):
@@ -147,7 +170,7 @@ def layout(text,page,scale,figs):
             after=12*scale
         elif block.startswith(('$$','![')):
             if block not in figs:
-                figs[block]=Figure(block)
+                figs[block]=Equation(block) if block.startswith('$$') else Figure(block)
             obj=figs[block]
         elif block.startswith('['):
             obj=para(block,'Text',8.8*scale,TEAL,1.45)
